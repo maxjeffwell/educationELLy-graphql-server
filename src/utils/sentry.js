@@ -1,5 +1,16 @@
 import * as Sentry from '@sentry/node';
 
+// Paths hit by infrastructure, not users: Kubernetes probes (/health, every few seconds)
+// and the Prometheus scrape (/metrics). Tracing them spent the Sentry quota on noise and
+// opened a new connection to Sentry for every sampled probe.
+const PROBE_PATHS = ['/health', '/metrics'];
+
+export const isProbeRequest = (urlPath) => {
+  if (typeof urlPath !== 'string') return false;
+  const path = urlPath.split('?')[0];
+  return PROBE_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
+};
+
 // Initialize Sentry - must be called before any other imports in index.js
 export const initSentry = () => {
   // Only initialize if DSN is configured
@@ -26,7 +37,7 @@ export const initSentry = () => {
       // Capture unhandled promise rejections
       Sentry.captureConsoleIntegration({ levels: ['error'] }),
       // HTTP request tracing
-      Sentry.httpIntegration(),
+      Sentry.httpIntegration({ ignoreIncomingRequests: isProbeRequest }),
       // Express middleware tracing
       Sentry.expressIntegration(),
       // GraphQL tracing
