@@ -1,5 +1,5 @@
 import { combineResolvers } from 'graphql-resolvers';
-import { isAuthenticated } from './authorization';
+import { isAuthenticated, aiRateLimited } from './authorization';
 
 const AI_GATEWAY_URL = process.env.AI_GATEWAY_URL || 'http://shared-ai-gateway:8002';
 
@@ -35,6 +35,7 @@ export default {
   Mutation: {
     generateStudyRecommendations: combineResolvers(
       isAuthenticated,
+      aiRateLimited,
       async (parent, { gradeLevel, compositeLevel, ellStatus, nativeLanguage }) => {
       try {
         const prompt = `Generate 3 study recommendations for an English Language Learner:
@@ -77,6 +78,7 @@ Provide specific, actionable recommendations for improving English language skil
 
     generateFlashcard: combineResolvers(
       isAuthenticated,
+      aiRateLimited,
       async (parent, { topic, content, gradeLevel }) => {
       try {
         const response = await fetch(`${AI_GATEWAY_URL}/api/ai/flashcard`, {
@@ -108,6 +110,7 @@ Provide specific, actionable recommendations for improving English language skil
 
     generateQuiz: combineResolvers(
       isAuthenticated,
+      aiRateLimited,
       async (parent, { topic, difficulty = 'medium', count = 3, gradeLevel }) => {
       try {
         const fullTopic = gradeLevel ? `${topic} for Grade ${gradeLevel}` : topic;
@@ -143,6 +146,7 @@ Provide specific, actionable recommendations for improving English language skil
 
     chat: combineResolvers(
       isAuthenticated,
+      aiRateLimited,
       async (parent, { messages, context = {} }) => {
       try {
         // Default context for educationELLy
